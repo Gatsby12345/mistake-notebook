@@ -1,0 +1,95 @@
+server:
+  port: 18080
+
+spring:
+  application:
+    name: mistake-notebook
+
+  # 数据源配置
+  datasource:
+    url: jdbc:mysql://xxx/mistake_notebook?useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowMultiQueries=true
+    username: xxx
+    password: xxx
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # MyBatis 配置
+  mybatis:
+    mapper-locations: classpath:mapper/*.xml
+    configuration:
+      map-underscore-to-camel-case: true
+      log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+  # Spring AI 配置
+  ai:
+    # Milvus 向量数据库配置
+    vectorstore:
+      milvus:
+        client:
+          host: xxx
+          port: 19530
+        database-name: default
+        collection-name: mistake_notebook
+        embedding-dimension: 1024
+        index-type: IVF_FLAT
+        metric-type: COSINE
+        ivf-nlist: 128
+        top-k: 10
+
+    # 模型配置 - 使用百度千帆+阿里百炼
+    openai:
+      api-key: ${BAIDU_OPENAI_API_KEY:}
+      base-url: https://qianfan.baidubce.com/v2/coding
+      chat:
+        options:
+          model: qianfan-code-latest
+        # 自定义 endpoint 路径（覆盖默认的 /v1/chat/completions）
+        completions-path: /chat/completions
+      embedding:
+        base-url: https://dashscope.aliyuncs.com/compatible-mode
+        api-key: ${ALI_OPENAI_API_KEY:}
+        options:
+          model: text-embedding-v4
+
+# 应用配置
+mistake-notebook:
+  # 服务模式配置: local = Java 实现, remote = Python 服务
+  service:
+    mode: local
+
+  # 文件存储配置
+  storage:
+    local:
+      # 文件存储路径，图片可通过 /api/questions/upload/{path} 访问
+      path: ./uploads
+
+  # OCR 配置 - SimpleTex
+  ocr:
+    simpletex:
+      api-url: https://server.simpletex.cn/api
+      token: ${OCR_SIMPLETEX_TOKEN:}
+
+  # 算法配置
+  algorithm:
+    # 艾宾浩斯遗忘曲线间隔(天)
+    review-intervals: 1,2,4,7,15,30
+
+  # 相似度阈值配置
+  similarity:
+    # 默认相似度阈值（向量检索）
+    threshold-default: 0.8
+    # 高相似度阈值（触发AI深度比对）
+    threshold-high: 0.85
+    # AI比对置信度阈值
+    comparison-confidence: 0.8
+
+# 日志配置
+logging:
+  level:
+    com.mistakenote: DEBUG
+    org.springframework.ai: DEBUG
+    org.springframework.web.client: DEBUG
+    org.springframework.http.client: DEBUG
+    org.springframework.http: DEBUG
+    org.springframework.web: DEBUG
+    reactor.netty: DEBUG
+    io.netty: DEBUG

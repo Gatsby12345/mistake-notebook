@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mistakenote.mapper.ReviewScheduleMapper">
+
+    <select id="selectById" resultType="com.mistakenote.entity.domain.ReviewScheduleDO">
+        SELECT * FROM review_schedule WHERE id = #{id}
+    </select>
+
+    <select id="selectByQuestionId" resultType="com.mistakenote.entity.domain.ReviewScheduleDO">
+        SELECT * FROM review_schedule WHERE question_id = #{questionId} ORDER BY scheduled_time
+    </select>
+
+    <select id="selectPendingSchedules" resultType="com.mistakenote.entity.domain.ReviewScheduleDO">
+        SELECT * FROM review_schedule WHERE is_completed = 0 AND scheduled_time &lt;= #{now}
+        ORDER BY
+            CASE priority
+                WHEN 'HIGH' THEN 1
+                WHEN 'MEDIUM' THEN 2
+                WHEN 'LOW' THEN 3
+                ELSE 4
+            END,
+            scheduled_time
+    </select>
+
+    <select id="selectByDateRange" resultType="com.mistakenote.entity.domain.ReviewScheduleDO">
+        SELECT * FROM review_schedule WHERE scheduled_time BETWEEN #{start} AND #{end}
+        ORDER BY scheduled_time
+    </select>
+
+    <insert id="insert" parameterType="com.mistakenote.entity.domain.ReviewScheduleDO">
+        INSERT INTO review_schedule (id, question_id, scheduled_time, priority, reason, is_completed, completed_time)
+        VALUES (#{id}, #{questionId}, #{scheduledTime}, #{priority}, #{reason}, #{isCompleted}, #{completedTime})
+    </insert>
+
+    <update id="update" parameterType="com.mistakenote.entity.domain.ReviewScheduleDO">
+        UPDATE review_schedule SET question_id = #{questionId}, scheduled_time = #{scheduledTime},
+            priority = #{priority}, reason = #{reason}, is_completed = #{isCompleted},
+            completed_time = #{completedTime} WHERE id = #{id}
+    </update>
+
+    <update id="markAsCompleted">
+        UPDATE review_schedule SET is_completed = 1, completed_time = #{now} WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM review_schedule WHERE id = #{id}
+    </delete>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM review_schedule
+    </select>
+
+    <select id="countTodayPending" resultType="long">
+        SELECT COUNT(*) FROM review_schedule
+        WHERE scheduled_time &lt;= #{now}
+        AND is_completed = 0
+    </select>
+
+    <insert id="insertDailyTaskLock">
+        INSERT INTO daily_task_lock (task_date, task_name, created_at)
+        VALUES (#{taskDate}, #{taskName}, NOW())
+    </insert>
+
+</mapper>

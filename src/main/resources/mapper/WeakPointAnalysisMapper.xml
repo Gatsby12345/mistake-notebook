@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mistakenote.mapper.WeakPointAnalysisMapper">
+
+    <!-- 可复用的学科条件判断 -->
+    <sql id="SubjectCondition">
+        <if test="subject != null and subject != ''">
+            subject = #{subject}
+        </if>
+    </sql>
+
+    <resultMap id="BaseResultMap" type="com.mistakenote.entity.domain.WeakPointAnalysisDO">
+        <id column="id" property="id"/>
+        <result column="subject" property="subject"/>
+        <result column="knowledge_point" property="knowledgePoint"/>
+        <result column="error_count" property="errorCount"/>
+        <result column="related_question_ids" property="relatedQuestionIds"/>
+        <result column="suggestion" property="suggestion"/>
+        <result column="analysis_time" property="analysisTime"/>
+    </resultMap>
+
+    <select id="selectBySubject" resultMap="BaseResultMap">
+        SELECT * FROM weak_point_analysis
+        <where>
+            <include refid="SubjectCondition"/>
+        </where>
+        ORDER BY error_count DESC
+    </select>
+
+    <insert id="insert" parameterType="com.mistakenote.entity.domain.WeakPointAnalysisDO">
+        INSERT INTO weak_point_analysis (
+            id, subject, knowledge_point, error_count,
+            related_question_ids, suggestion, analysis_time
+        ) VALUES (
+            #{id}, #{subject}, #{knowledgePoint}, #{errorCount},
+            #{relatedQuestionIds}, #{suggestion}, #{analysisTime}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.mistakenote.entity.domain.WeakPointAnalysisDO">
+        UPDATE weak_point_analysis
+        SET error_count = #{errorCount},
+            related_question_ids = #{relatedQuestionIds},
+            suggestion = #{suggestion},
+            analysis_time = #{analysisTime}
+        WHERE subject = #{subject} AND knowledge_point = #{knowledgePoint}
+    </update>
+
+    <delete id="deleteBySubject">
+        DELETE FROM weak_point_analysis WHERE subject = #{subject}
+    </delete>
+
+    <insert id="batchInsertOrUpdate" parameterType="java.util.List">
+        INSERT INTO weak_point_analysis (
+            id, subject, knowledge_point, error_count,
+            related_question_ids, suggestion, analysis_time
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id}, #{item.subject}, #{item.knowledgePoint}, #{item.errorCount},
+             #{item.relatedQuestionIds}, #{item.suggestion}, #{item.analysisTime})
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+            error_count = VALUES(error_count),
+            related_question_ids = VALUES(related_question_ids),
+            suggestion = VALUES(suggestion),
+            analysis_time = VALUES(analysis_time)
+    </insert>
+
+</mapper>

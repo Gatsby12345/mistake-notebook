@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mistakenote.mapper.VariationMapper">
+
+    <!-- 可复用的学科条件判断（带表前缀） -->
+    <sql id="SubjectConditionWithPrefix">
+        <if test="subject != null and subject != ''">
+            AND q.subject = #{subject}
+        </if>
+    </sql>
+
+    <!-- 变式题查询基础 SQL（包含关联查询和状态筛选） -->
+    <sql id="VariationQueryBase">
+        FROM variation v
+        INNER JOIN variation_task t ON v.task_id = t.id
+        INNER JOIN question q ON v.question_id = q.id
+        WHERE t.status = 'COMPLETED'
+        <include refid="SubjectConditionWithPrefix"/>
+    </sql>
+
+    <resultMap id="BaseResultMap" type="com.mistakenote.entity.domain.VariationDO">
+        <id column="id" property="id"/>
+        <result column="task_id" property="taskId"/>
+        <result column="question_id" property="questionId"/>
+        <result column="variation_text" property="variationText"/>
+        <result column="answer" property="answer"/>
+        <result column="difficulty" property="difficulty"/>
+        <result column="sequence_num" property="sequenceNum"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM variation WHERE id = #{id}
+    </select>
+
+    <select id="selectByTaskId" resultMap="BaseResultMap">
+        SELECT * FROM variation
+        WHERE task_id = #{taskId}
+        ORDER BY sequence_num ASC
+    </select>
+
+    <select id="selectByQuestionId" resultMap="BaseResultMap">
+        SELECT v.* FROM variation v
+        INNER JOIN variation_task t ON v.task_id = t.id
+        WHERE v.question_id = #{questionId}
+        AND t.status = 'COMPLETED'
+        ORDER BY t.created_at DESC, v.sequence_num ASC
+    </select>
+
+    <select id="selectLatestByQuestionId" resultMap="BaseResultMap">
+        SELECT v.* FROM variation v
+        INNER JOIN variation_task t ON v.task_id = t.id
+        WHERE v.question_id = #{questionId}
+        AND t.status = 'COMPLETED'
+        ORDER BY t.created_at DESC, v.sequence_num ASC
+        LIMIT #{limit}
+    </select>
+
+    <insert id="insert" parameterType="com.mistakenote.entity.domain.VariationDO">
+        INSERT INTO variation (id, task_id, question_id, variation_text, answer, difficulty, sequence_num, created_at)
+        VALUES (#{id}, #{taskId}, #{questionId}, #{variationText}, #{answer}, #{difficulty}, #{sequenceNum}, #{createdAt})
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM variation WHERE id = #{id}
+    </delete>
+
+    <select id="selectPaged" resultMap="BaseResultMap">
+        SELECT v.*
+        <include refid="VariationQueryBase"/>
+        ORDER BY v.created_at DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countBySubject" resultType="long">
+        SELECT COUNT(*)
+        <include refid="VariationQueryBase"/>
+    </select>
+
+</mapper>

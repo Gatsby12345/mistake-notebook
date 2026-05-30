@@ -1,0 +1,17 @@
+.idea/
+.git/
+target/
+*.iml
+*.log
+*.log.zip
+.flattened-pom.xml
+.cursor
+doc/
+.mybatis/
+*build-docker.cmd
+.vscode/
+.trae/
+CLAUDE.md
+platform-bond/platform-bond-atlas/docs/
+.claude/
+uploads/

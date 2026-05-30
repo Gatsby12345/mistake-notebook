@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mistakenote.mapper.QuestionMapper">
+
+    <!-- 可复用的学科条件判断 -->
+    <sql id="SubjectCondition">
+        <if test="subject != null and subject != ''">
+            subject = #{subject}
+        </if>
+    </sql>
+
+    <select id="selectById" resultType="com.mistakenote.entity.domain.QuestionDO">
+        SELECT * FROM question WHERE id = #{id}
+    </select>
+
+    <select id="selectByQuestionText" resultType="com.mistakenote.entity.domain.QuestionDO">
+        SELECT * FROM question WHERE question_text = #{questionText} LIMIT 1
+    </select>
+
+    <select id="selectAll" resultType="com.mistakenote.entity.domain.QuestionDO">
+        SELECT * FROM question ORDER BY created_at DESC
+    </select>
+
+    <select id="selectBySubject" resultType="com.mistakenote.entity.domain.QuestionDO">
+        SELECT * FROM question WHERE subject = #{subject} ORDER BY created_at DESC
+    </select>
+
+    <select id="selectPaged" resultType="com.mistakenote.entity.domain.QuestionDO">
+        SELECT * FROM question
+        <where>
+            <include refid="SubjectCondition"/>
+        </where>
+        ORDER BY created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countBySubjectOrAll" resultType="long">
+        SELECT COUNT(*) FROM question
+        <where>
+            <include refid="SubjectCondition"/>
+        </where>
+    </select>
+
+    <select id="selectUnreviewedQuestions" resultType="com.mistakenote.entity.domain.QuestionDO">
+        SELECT q.* FROM question q
+        INNER JOIN (
+            SELECT question_id, COUNT(*) as error_count
+            FROM error_record
+            WHERE is_reviewed = 0
+            GROUP BY question_id
+        ) e ON q.id = e.question_id
+        ORDER BY e.error_count DESC
+    </select>
+
+    <insert id="insert" parameterType="com.mistakenote.entity.domain.QuestionDO">
+        INSERT INTO question (id, question_text, question_image, answer, analysis, subject,
+            knowledge_points, type, source, difficulty, created_at, updated_at)
+        VALUES (#{id}, #{questionText}, #{questionImage}, #{answer}, #{analysis}, #{subject},
+            #{knowledgePoints}, #{type}, #{source}, #{difficulty}, NOW(), NOW())
+    </insert>
+
+    <update id="update" parameterType="com.mistakenote.entity.domain.QuestionDO">
+        UPDATE question SET question_text = #{questionText}, question_image = #{questionImage},
+            answer = #{answer}, analysis = #{analysis}, subject = #{subject},
+            knowledge_points = #{knowledgePoints}, type = #{type}, source = #{source},
+            difficulty = #{difficulty}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM question WHERE id = #{id}
+    </delete>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM question
+    </select>
+
+    <!-- 可复用的 IN 子句（用于 ID 批量查询） -->
+    <sql id="IdInClause">
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </sql>
+
+    <select id="selectByIds" resultType="com.mistakenote.entity.domain.QuestionDO">
+        SELECT * FROM question
+        WHERE id IN
+        <include refid="IdInClause"/>
+    </select>
+
+</mapper>

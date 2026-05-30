@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mistakenote.mapper.SubjectMapper">
+
+    <select id="selectAll" resultType="com.mistakenote.entity.domain.SubjectDO">
+        SELECT * FROM subject ORDER BY problem_count DESC, created_at ASC
+    </select>
+
+    <select id="selectByName" resultType="com.mistakenote.entity.domain.SubjectDO">
+        SELECT * FROM subject WHERE name = #{name}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO subject (id, name, problem_count, created_at, updated_at)
+        VALUES (#{id}, #{name}, #{problemCount}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <update id="update">
+        UPDATE subject
+        SET name = #{name},
+            problem_count = #{problemCount},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM subject WHERE id = #{id}
+    </delete>
+
+    <update id="incrementProblemCount">
+        UPDATE subject SET problem_count = problem_count + 1 WHERE name = #{name}
+    </update>
+
+    <update id="decrementProblemCount">
+        UPDATE subject SET problem_count = problem_count - 1 WHERE name = #{name} AND problem_count > 0
+    </update>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM subject
+    </select>
+
+</mapper>

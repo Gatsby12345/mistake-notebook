@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mistakenote.mapper.VariationTaskMapper">
+
+    <select id="selectById" resultType="com.mistakenote.entity.domain.VariationTaskDO">
+        SELECT * FROM variation_task WHERE id = #{id}
+    </select>
+
+    <select id="selectRunningTaskByQuestionId" resultType="com.mistakenote.entity.domain.VariationTaskDO">
+        SELECT * FROM variation_task
+        WHERE question_id = #{questionId}
+        AND status IN ('PENDING', 'RUNNING')
+        ORDER BY created_at DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectByQuestionId" resultType="com.mistakenote.entity.domain.VariationTaskDO">
+        SELECT * FROM variation_task
+        WHERE question_id = #{questionId}
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="selectByBatchId" resultType="com.mistakenote.entity.domain.VariationTaskDO">
+        SELECT * FROM variation_task
+        WHERE batch_id = #{batchId}
+        ORDER BY created_at ASC
+    </select>
+
+    <insert id="insert" parameterType="com.mistakenote.entity.domain.VariationTaskDO">
+        INSERT INTO variation_task (id, question_id, batch_id, count, status, progress, current_stage, message,
+            result_count, error_msg, created_at, started_at, completed_at)
+        VALUES (#{id}, #{questionId}, #{batchId}, #{count}, #{status}, #{progress}, #{currentStage}, #{message},
+            #{resultCount}, #{errorMsg}, #{createdAt}, #{startedAt}, #{completedAt})
+    </insert>
+
+    <update id="updateToRunning">
+        UPDATE variation_task
+        SET status = 'RUNNING',
+            current_stage = 'GENERATING',
+            message = #{message},
+            started_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateToCompleted">
+        UPDATE variation_task
+        SET status = 'COMPLETED',
+            progress = 100,
+            current_stage = 'COMPLETED',
+            result_count = #{resultCount},
+            message = #{message},
+            completed_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateToFailed">
+        UPDATE variation_task
+        SET status = 'FAILED',
+            error_msg = #{errorMsg},
+            message = #{message},
+            completed_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM variation_task WHERE id = #{id}
+    </delete>
+
+</mapper>
